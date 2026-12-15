@@ -63,6 +63,22 @@ def check_music(name):
     assert struct.unpack("<Q", trailer[16:])[0] > 0, m4a.name
 
 
+def check_paks():
+    # two assets with one guid hang the game on reload_mods
+    seen = {}
+    for pak in sorted((MOD / "paks").glob("*.rpak")):
+        data = pak.read_bytes()
+        assert data[:4] == b"RPak" and data[4] == 7, pak.name
+        starpak, segments, pages, _, pointers, assets = struct.unpack_from("<HHHHII", data, 0x38)
+        offset = 0x58 + starpak + segments * 16 + pages * 12 + pointers * 8
+        for index in range(assets):
+            entry = data[offset + index * 0x48 :][:0x48]
+            guid = struct.unpack_from("<Q", entry)[0]
+            kind = f"{pak.name} {entry[0x44:].decode()}"
+            assert guid not in seen, f"Same guid: {kind} and {seen[guid]}"
+            seen[guid] = kind
+
+
 def checksum_files():
     yield from release_files(MUSIC)
     yield from release_files(MOD / "mod/models")
@@ -106,6 +122,7 @@ def validate():
     assert sorted(p.name for p in medium.iterdir()) == ["titan_medium_anims_workspace.mdl"]
     for name in music_names():
         check_music(name)
+    check_paks()
 
     listed = {}
     for line in CHECKSUMS.read_text().splitlines():
