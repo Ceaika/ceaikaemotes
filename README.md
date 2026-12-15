@@ -57,7 +57,7 @@ the rigs keep their own proportions. cockpit parts stay closed and the atlas fin
 | `em_stop` | stop emoting |
 | `em_wheel` | open the wheel |
 | `em_music 0` / `em_music 1` | turn emote music off/on |
-| `em_volume 0.45` | music volume, from 0 to 1 |
+| `em_volume 0.45` | music volume, from 0 to 1. also a slider in Mod Settings |
 | `em_enabled 0` | stop talking to the relay |
 | `emkey "key"` | choose the room key |
 | `em_url "https://your-host/emotes"` | use a different relay |

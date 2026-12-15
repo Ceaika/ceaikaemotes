@@ -66,11 +66,13 @@
         },
         {
             "Name": "em_music",
-            "DefaultValue": "1"
+            "DefaultValue": "1",
+            "Flags": "ARCHIVE_PLAYERPROFILE"
         },
         {
             "Name": "em_volume",
-            "DefaultValue": "0.45"
+            "DefaultValue": "0.45",
+            "Flags": "ARCHIVE_PLAYERPROFILE"
         },
         {
             "Name": "em_audio_ready",
