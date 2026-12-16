@@ -33,6 +33,7 @@ void function CeaikaEmotes_Settings()
     ModSettings_AddSliderSetting("em_volume", "Emote music volume", 0.0, 1.0, 0.05)
     ModSettings_AddModCategory("Online emotes")
     ModSettings_AddEnumSetting("em_enabled", "Online emotes", ["Off", "On"])
+    ModSettings_AddSetting("em_tag", "Scoreboard tag for players with ceaikaemotes (empty for none)")
 }
 int function CeaikaEmotes_Sector(float x, float y)
 {

@@ -10,6 +10,7 @@ global function CeaikaEmotes_List
 global function CeaikaEmotes_PropDebug
 global function CeaikaEmotes_PairTest
 global function CeaikaEmotes_IsEmoting
+global function CeaikaEmotes_HasMod
 struct
 {
     array<entity> debugProps
@@ -32,6 +33,7 @@ struct
     int uidReads = 0
     table playerUIDs
     table peers
+    table modUsers
     table clocks
     table retryAfter
     table cancelledPlayback
@@ -70,6 +72,13 @@ string function CeaikaEmotes_PlayerUID(entity player)
     relay.uidReads++
     if(uid != "" && uid != "0") entry.uid = uid
     return expect string(entry.uid)
+}
+
+bool function CeaikaEmotes_HasMod(entity player)
+{
+    // relay forgets people after 6s. so do we
+    if(Time()-relay.lastReplyTime > 6.0) return false
+    return CeaikaEmotes_PlayerUID(player) in relay.modUsers
 }
 
 void function CeaikaEmotes_Init()
@@ -364,12 +373,15 @@ void function CeaikaEmotes_OnRelayReply(HttpRequestResponse result)
         var data = DecodeJSON(result.body)
         table next
         table nextClocks
+        table users
         foreach(var peer in data.peers)
         {
             string emote = expect string(peer.emote)
+            string playerId = expect string(peer.uid)
+            // idle ones too. thats everyone with the mod on this map
+            users[playerId] <- true
             int index = CeaikaEmotes_Index(emote)
             if(index<0) continue
-            string playerId = expect string(peer.uid)
             string nonce = expect string(peer.nonce)
             float age = expect float(peer.age)
             if(age<0.0 || age>3600.0) continue
@@ -401,6 +413,7 @@ void function CeaikaEmotes_OnRelayReply(HttpRequestResponse result)
         if(!(playerId in next) || next[playerId].nonce != entry.nonce) expired.append(playerId)
         foreach(string playerId in expired) delete relay.cancelledPlayback[playerId]
         relay.peers = next
+        relay.modUsers = users
         relay.clocks = nextClocks
         relay.lastReplyTime = Time()
     }

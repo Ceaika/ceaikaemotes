@@ -36,6 +36,13 @@
             }
         },
         {
+            "Path": "cl_ceaikaemotes_tags.nut",
+            "RunOn": "CLIENT && MP",
+            "ClientCallback": {
+                "After": "CeaikaEmotes_TagsInit"
+            }
+        },
+        {
             "Path": "cl_ceaikaemotes_interact.nut",
             "RunOn": "CLIENT && MP",
             "ClientCallback": {
@@ -62,6 +69,11 @@
         {
             "Name": "em_enabled",
             "DefaultValue": "1",
+            "Flags": "ARCHIVE_PLAYERPROFILE"
+        },
+        {
+            "Name": "em_tag",
+            "DefaultValue": "[CE]",
             "Flags": "ARCHIVE_PLAYERPROFILE"
         },
         {
