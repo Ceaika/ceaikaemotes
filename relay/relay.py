@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 MAX_BODY_BYTES = 8192
 MAX_ROOM_PLAYERS = 32
 PEER_TIMEOUT_SECONDS = 6
@@ -84,7 +84,7 @@ class Room:
     def sync(self, data):
         if not isinstance(data, dict):
             raise ValueError("object required")
-        if set(data) - {"uid", "map", "nonce", "emote", "traversal", "sync_uid", "sync_nonce", "yaw"}:
+        if set(data) - {"uid", "map", "nonce", "emote", "traversal", "sync_uid", "sync_nonce", "yaw", "look"}:
             raise ValueError("unknown fields")
 
         player_id = data.get("uid", "")
@@ -98,6 +98,11 @@ class Room:
         if yaw is not None and (isinstance(yaw, bool) or not isinstance(yaw, (int, float))
                                 or not math.isfinite(yaw) or abs(yaw) > 720):
             raise ValueError("invalid yaw")
+        # lobby only: which pilot model and camo to draw for this player
+        look = data.get("look")
+        if look is not None and (not isinstance(look, str)
+                                 or not re.fullmatch(r"[a-z0-9_/.]{1,96}\|[0-9]{1,3}", look)):
+            raise ValueError("invalid look")
 
         if (
             not isinstance(player_id, str)
@@ -182,6 +187,7 @@ class Room:
                 "timeline": timeline,
                 "music": music,
                 "yaw": None if yaw is None else round(float(yaw), 1),
+                "look": look,
                 "seen": now,
             }
             peers = [
@@ -194,6 +200,7 @@ class Room:
                     "timeline": peer["timeline"],
                     "music": peer["music"],
                     "yaw": peer.get("yaw"),
+                    "look": peer.get("look"),
                 }
                 for peer in self.peers.values()
                 if peer["map"] == map_name

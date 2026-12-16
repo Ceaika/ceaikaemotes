@@ -55,6 +55,19 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 r.sync(dict(a, yaw=bad))
 
+    def test_lobby_look_is_shared_and_checked(self):
+        clock = [100.0]
+        r = Room(lambda: clock[0])
+        a = dict(uid="111", map="mp_lobby", nonce="idle", emote="")
+        self.assertIsNone(r.sync(a)[1]["peers"][0]["look"])
+        clock[0] += 1
+        look = "models/humans/pilots/pilot_light_jester_m.mdl|17"
+        self.assertEqual(r.sync(dict(a, look=look))[1]["peers"][0]["look"], look)
+        for bad in (5, "", "models/x.mdl", "Models/x.mdl|1", "models/x.mdl|1234", "a b|1"):
+            clock[0] += 1
+            with self.assertRaises(ValueError):
+                r.sync(dict(a, look=bad))
+
     def test_join_starts_when_joining_and_links_to_the_leader(self):
         clock = [100.0]
         r = Room(lambda: clock[0])

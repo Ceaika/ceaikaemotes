@@ -11,7 +11,7 @@ test -f "$target_dir/relay.py"
 
 # test before touching the running copy.
 python3 -m unittest discover -s "$source_dir" -v
-backup_dir=$(mktemp -d "$target_dir/before-0.5.1.XXXXXX")
+backup_dir=$(mktemp -d "$target_dir/before-0.5.2.XXXXXX")
 cp -p "$target_dir/relay.py" "$backup_dir/relay.py"
 if test -f "$target_dir/identity.py"; then cp -p "$target_dir/identity.py" "$backup_dir/identity.py"; fi
 if test -f "$target_dir/limits.yaml"; then
@@ -56,8 +56,8 @@ import urllib.request
 for attempt in range(15):
     try:
         with urllib.request.urlopen('http://127.0.0.1:8766/health', timeout=3) as reply:
-            if json.load(reply).get('version') == '0.5.1':
-                print('Relay 0.5.1 is healthy.')
+            if json.load(reply).get('version') == '0.5.2':
+                print('Relay 0.5.2 is healthy.')
                 break
     except (OSError, ValueError):
         pass
