@@ -18,6 +18,7 @@ void function CeaikaEmotes_AddMenu()
 }
 void function CeaikaEmotes_Settings()
 {
+    thread CeaikaEmotes_PartyLoop()
     ModSettings_AddModTitle("ceaikaemotes")
     ModSettings_AddModCategory("Emote wheel controls")
     ModSettings_AddSetting("em_wheel_bind", "Hold to open emote wheel (type a key, e.g. B)")
@@ -33,7 +34,22 @@ void function CeaikaEmotes_Settings()
     ModSettings_AddSliderSetting("em_volume", "Emote music volume", 0.0, 1.0, 0.05)
     ModSettings_AddModCategory("Online emotes")
     ModSettings_AddEnumSetting("em_enabled", "Online emotes", ["Off", "On"])
+    ModSettings_AddEnumSetting("em_lobby", "Show party members in the lobby", ["Off", "On"])
     ModSettings_AddSetting("em_tag", "Scoreboard tag for players with ceaikaemotes (empty for none)")
+}
+// client vm cant read the party. hand it over once a second
+void function CeaikaEmotes_PartyLoop()
+{
+    while(true)
+    {
+        wait 1.0
+        if(!IsLobby() || !IsFullyConnected() || !CanRunClientScript()) continue
+        string uids = ""
+        foreach(member in GetParty().members) uids += member.uid+","
+        var top = uiGlobal.activeMenu
+        bool front = top == GetMenu("LobbyMenu") || top == GetMenu("PrivateLobbyMenu")
+        RunClientScript("CeaikaEmotes_SetParty", uids, front)
+    }
 }
 int function CeaikaEmotes_Sector(float x, float y)
 {

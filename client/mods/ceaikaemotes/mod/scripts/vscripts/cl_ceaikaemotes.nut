@@ -11,6 +11,9 @@ global function CeaikaEmotes_PropDebug
 global function CeaikaEmotes_PairTest
 global function CeaikaEmotes_IsEmoting
 global function CeaikaEmotes_HasMod
+global function CeaikaEmotes_PeerLook
+global function CeaikaEmotes_UidHasMod
+global function CeaikaEmotes_PlayerUID
 struct
 {
     array<entity> debugProps
@@ -34,6 +37,8 @@ struct
     table playerUIDs
     table peers
     table modUsers
+    bool requestHadLook = false
+    bool noLook = false // relay older than 0.5.2
     table clocks
     table retryAfter
     table cancelledPlayback
@@ -79,6 +84,18 @@ bool function CeaikaEmotes_HasMod(entity player)
     // relay forgets people after 6s. so do we
     if(Time()-relay.lastReplyTime > 6.0) return false
     return CeaikaEmotes_PlayerUID(player) in relay.modUsers
+}
+
+bool function CeaikaEmotes_UidHasMod(string uid)
+{
+    return Time()-relay.lastReplyTime <= 6.0 && uid in relay.modUsers
+}
+
+// "" when the relay is too old to carry it
+string function CeaikaEmotes_PeerLook(string uid)
+{
+    if(Time()-relay.lastReplyTime > 6.0 || !(uid in relay.modUsers)) return ""
+    return expect string(relay.modUsers[uid])
 }
 
 void function CeaikaEmotes_Init()
@@ -321,6 +338,9 @@ void function CeaikaEmotes_PollRelay()
                         payload.sync_uid <- relay.syncUid
                         payload.sync_nonce <- relay.syncNonce
                     }
+                    string look = relay.noLook ? "" : CeaikaEmotes_LobbyLook()
+                    relay.requestHadLook = look != ""
+                    if(relay.requestHadLook) payload.look <- look
                     relay.requestHadYaw = relay.emote != "" && relay.yawLocked && !relay.noYaw
                     if(relay.requestHadYaw) payload.yaw <- relay.lockedYaw
                     request.body = EncodeJSON(payload)
@@ -353,6 +373,12 @@ void function CeaikaEmotes_OnRelayReply(HttpRequestResponse result)
     relay.requestInFlight = false
     if(result.statusCode != 200)
     {
+        // relay before 0.5.2 400s on look. party shows default pilots then
+        if(result.statusCode == 400 && relay.requestHadLook)
+        {
+            relay.noLook = true
+            return
+        }
         // an older relay rejects the yaw field; keep emoting without it
         if(result.statusCode == 400 && relay.requestHadYaw)
         {
@@ -379,7 +405,7 @@ void function CeaikaEmotes_OnRelayReply(HttpRequestResponse result)
             string emote = expect string(peer.emote)
             string playerId = expect string(peer.uid)
             // idle ones too. thats everyone with the mod on this map
-            users[playerId] <- true
+            users[playerId] <- "look" in peer && peer.look != null ? expect string(peer.look) : ""
             int index = CeaikaEmotes_Index(emote)
             if(index<0) continue
             string nonce = expect string(peer.nonce)
