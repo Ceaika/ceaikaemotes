@@ -2,6 +2,7 @@ global function CeaikaEmotes_AddMenu
 global function CeaikaEmotes_Settings
 global function CeaikaEmotes_OpenWheel
 global function CeaikaEmotes_CloseWheel
+global function CeaikaEmotes_LobbyEmoting
 struct
 {
     var menu
@@ -11,6 +12,8 @@ struct
     int generation = 0
     array<var> labels
     array<var> hits
+    bool lobbyFront = false
+    bool lobbyEmoting = false
 } file
 void function CeaikaEmotes_AddMenu()
 {
@@ -47,9 +50,15 @@ void function CeaikaEmotes_PartyLoop()
         string uids = ""
         foreach(member in GetParty().members) uids += member.uid+","
         var top = uiGlobal.activeMenu
-        bool front = top == GetMenu("LobbyMenu") || top == GetMenu("PrivateLobbyMenu")
-        RunClientScript("CeaikaEmotes_SetParty", uids, front)
+        // wheel on top of the lobby still counts as the lobby
+        if(top != file.menu) file.lobbyFront = top == GetMenu("LobbyMenu") || top == GetMenu("PrivateLobbyMenu")
+        RunClientScript("CeaikaEmotes_SetParty", uids, file.lobbyFront)
     }
+}
+// client says when ur emote starts and ends
+void function CeaikaEmotes_LobbyEmoting(bool emoting)
+{
+    file.lobbyEmoting = emoting
 }
 int function CeaikaEmotes_Sector(float x, float y)
 {

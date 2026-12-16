@@ -14,6 +14,12 @@ global function CeaikaEmotes_HasMod
 global function CeaikaEmotes_PeerLook
 global function CeaikaEmotes_UidHasMod
 global function CeaikaEmotes_PlayerUID
+global function CeaikaEmotes_PeerState
+global function CeaikaEmotes_PlayTime
+global function CeaikaEmotes_ClipTime
+global function CeaikaEmotes_UpdateExtras
+global function CeaikaEmotes_ClearExtras
+global function CeaikaEmotes_CarriesMusic
 struct
 {
     array<entity> debugProps
@@ -92,6 +98,15 @@ bool function CeaikaEmotes_UidHasMod(string uid)
 }
 
 // "" when the relay is too old to carry it
+// what someone is playing rn, null when nothing
+var function CeaikaEmotes_PeerState(string uid, bool own)
+{
+    if(Time()-relay.lastReplyTime >= 6.0 || !(uid in relay.peers)) return null
+    // peers can still hold the emote before this one for a tick
+    if(own && (relay.emote == "" || relay.peers[uid].nonce != relay.nonce)) return null
+    return relay.peers[uid]
+}
+
 string function CeaikaEmotes_PeerLook(string uid)
 {
     if(Time()-relay.lastReplyTime > 6.0 || !(uid in relay.modUsers)) return ""
@@ -126,7 +141,9 @@ void function CeaikaEmotes_Init()
 void function CeaikaEmotes_Play(array<string> args = [])
 {
     entity player = GetLocalClientPlayer()
-    if(!IsValid(player) || !IsAlive(player) || !player.IsOnGround()) return
+    // nobody is alive in the lobby. the menu pilot dances there
+    bool lobby = IsLobby()
+    if(!IsValid(player) || (!lobby && (!IsAlive(player) || !player.IsOnGround()))) return
     if(GetConVarString("em_url") == "" || GetConVarString("emkey") == "")
     {
         print("[EmoteRelay] Set em_url and emkey first.");
@@ -151,12 +168,12 @@ void function CeaikaEmotes_Play(array<string> args = [])
         print("[EmoteRelay] "+emoteDef.title+" is played by joining someone doing its partner emote.")
         return
     }
-    if(!CeaikaEmotes_SupportsEmote(player, emoteDef.id))
+    if(!lobby && !CeaikaEmotes_SupportsEmote(player, emoteDef.id))
     {
         print("[EmoteRelay] This Titan can't play "+emoteDef.title+" yet.")
         return
     }
-    bool traversal = args.len()>1 && args[1] == "traversal"
+    bool traversal = !lobby && args.len()>1 && args[1] == "traversal"
     if(traversal && !emoteDef.traversal)
     {
         print("[EmoteRelay] "+emoteDef.title+" has no traversal version.");
@@ -322,7 +339,7 @@ void function CeaikaEmotes_PollRelay()
                 string playerId = CeaikaEmotes_PlayerUID(player)
                 if(playerId != "0" && playerId != "")
                 {
-                    if(!IsAlive(player)) CeaikaEmotes_Stop()
+                    if(!IsAlive(player) && !IsLobby()) CeaikaEmotes_Stop()
                     HttpRequest request
                     request.method = HttpRequestMethod.POST
                     request.url = url+"/sync"
@@ -858,6 +875,8 @@ string function CeaikaEmotes_BuildMusicRequest(entity player, entity listener, f
 
 void function CeaikaEmotes_UpdateDancers()
 {
+    // nobody to hide in the lobby. the lobby file draws it
+    if(IsLobby()) return
     OnThreadEnd(void function()
     {
         SetConVarString("em_native_request", "")
