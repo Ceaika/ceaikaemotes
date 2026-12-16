@@ -14,6 +14,7 @@ struct
     array<var> hits
     bool lobbyFront = false
     bool lobbyEmoting = false
+    bool footerStale = false
 } file
 void function CeaikaEmotes_AddMenu()
 {
@@ -22,6 +23,10 @@ void function CeaikaEmotes_AddMenu()
 void function CeaikaEmotes_Settings()
 {
     thread CeaikaEmotes_PartyLoop()
+    // wheel key does nothing in menus so the lobby gets buttons
+    var lobby = GetMenu("LobbyMenu")
+    AddMenuFooterOption(lobby, BUTTON_Y, PrependControllerPrompts(BUTTON_Y, "Emote"), "Emote", CeaikaEmotes_LobbyWheel, CeaikaEmotes_LobbyReady)
+    AddMenuFooterOption(lobby, BUTTON_SHOULDER_LEFT, "%[L_SHOULDER|]% Stop emote", "Stop emote", CeaikaEmotes_LobbyStop, CeaikaEmotes_LobbyBusy)
     ModSettings_AddModTitle("ceaikaemotes")
     ModSettings_AddModCategory("Emote wheel controls")
     ModSettings_AddSetting("em_wheel_bind", "Hold to open emote wheel (type a key, e.g. B)")
@@ -43,9 +48,17 @@ void function CeaikaEmotes_Settings()
 // client vm cant read the party. hand it over once a second
 void function CeaikaEmotes_PartyLoop()
 {
+    int tick = 0
     while(true)
     {
-        wait 1.0
+        wait 0.1
+        // has to run from here. called off the client vm it errors
+        if(file.footerStale)
+        {
+            file.footerStale = false
+            UpdateFooterOptions()
+        }
+        if(++tick%10 != 0) continue
         if(!IsLobby() || !IsFullyConnected() || !CanRunClientScript()) continue
         string uids = ""
         foreach(member in GetParty().members) uids += member.uid+","
@@ -55,10 +68,27 @@ void function CeaikaEmotes_PartyLoop()
         RunClientScript("CeaikaEmotes_SetParty", uids, file.lobbyFront)
     }
 }
+bool function CeaikaEmotes_LobbyReady()
+{
+    return IsLobby() && CanRunClientScript()
+}
+bool function CeaikaEmotes_LobbyBusy()
+{
+    return file.lobbyEmoting && CeaikaEmotes_LobbyReady()
+}
+void function CeaikaEmotes_LobbyWheel(var button)
+{
+    CeaikaEmotes_OpenWheel()
+}
+void function CeaikaEmotes_LobbyStop(var button)
+{
+    if(CanRunClientScript()) RunClientScript("CeaikaEmotes_Stop")
+}
 // client says when ur emote starts and ends
 void function CeaikaEmotes_LobbyEmoting(bool emoting)
 {
     file.lobbyEmoting = emoting
+    file.footerStale = true
 }
 int function CeaikaEmotes_Sector(float x, float y)
 {
