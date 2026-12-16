@@ -84,7 +84,7 @@ class Room:
     def sync(self, data):
         if not isinstance(data, dict):
             raise ValueError("object required")
-        if set(data) - {"uid", "map", "nonce", "emote", "traversal", "sync_uid", "sync_nonce", "yaw", "look"}:
+        if set(data) - {"uid", "map", "nonce", "emote", "traversal", "sync_uid", "sync_nonce", "yaw", "look", "party"}:
             raise ValueError("unknown fields")
 
         player_id = data.get("uid", "")
@@ -103,6 +103,12 @@ class Room:
         if look is not None and (not isinstance(look, str)
                                  or not re.fullmatch(r"[a-z0-9_/.]{1,96}\|[0-9]{1,3}", look)):
             raise ValueError("invalid look")
+        # lobby only: a hash of the partysub, never the real one.
+        # with it you only hear about players who sent the same
+        party = data.get("party")
+        if party is not None and (not isinstance(party, str)
+                                  or not re.fullmatch(r"[0-9a-f]{16}", party)):
+            raise ValueError("invalid party")
 
         if (
             not isinstance(player_id, str)
@@ -188,6 +194,7 @@ class Room:
                 "music": music,
                 "yaw": None if yaw is None else round(float(yaw), 1),
                 "look": look,
+                "party": party,
                 "seen": now,
             }
             peers = [
@@ -204,6 +211,7 @@ class Room:
                 }
                 for peer in self.peers.values()
                 if peer["map"] == map_name
+                and (party is None or peer.get("party") == party)
             ]
             return 200, {"peers": peers}
 

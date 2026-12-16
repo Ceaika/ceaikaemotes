@@ -68,6 +68,25 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 r.sync(dict(a, look=bad))
 
+    def test_party_only_hears_about_its_own_members(self):
+        clock = [100.0]
+        r = Room(lambda: clock[0])
+        mine, other = "00112233aabbccdd", "ffeeddccbbaa9988"
+        r.sync(dict(uid="111", map="mp_lobby", nonce="idle", emote="", party=mine))
+        r.sync(dict(uid="222", map="mp_lobby", nonce="idle", emote="", party=other))
+        r.sync(dict(uid="333", map="mp_lobby", nonce="idle", emote=""))
+        clock[0] += 1
+        seen = r.sync(dict(uid="444", map="mp_lobby", nonce="idle", emote="", party=mine))[1]["peers"]
+        self.assertEqual(sorted(p["uid"] for p in seen), ["111", "444"])
+        self.assertNotIn("party", seen[0])
+        # no party sent: everyone on the map, like before
+        everyone = r.sync(dict(uid="555", map="mp_lobby", nonce="idle", emote=""))[1]["peers"]
+        self.assertEqual(len(everyone), 5)
+        for bad in (5, "", "abc", "00112233AABBCCDD", "00112233aabbccddee"):
+            clock[0] += 1
+            with self.assertRaises(ValueError):
+                r.sync(dict(uid="444", map="mp_lobby", nonce="idle", emote="", party=bad))
+
     def test_join_starts_when_joining_and_links_to_the_leader(self):
         clock = [100.0]
         r = Room(lambda: clock[0])
