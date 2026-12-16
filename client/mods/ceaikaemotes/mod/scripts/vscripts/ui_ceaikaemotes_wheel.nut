@@ -58,6 +58,7 @@ void function CeaikaEmotes_PartyLoop()
             file.footerStale = false
             UpdateFooterOptions()
         }
+        CeaikaEmotes_LobbyKey()
         if(++tick%10 != 0) continue
         if(!IsLobby() || !IsFullyConnected() || !CanRunClientScript()) continue
         string uids = ""
@@ -67,6 +68,17 @@ void function CeaikaEmotes_PartyLoop()
         if(top != file.menu) file.lobbyFront = top == GetMenu("LobbyMenu") || top == GetMenu("PrivateLobbyMenu")
         RunClientScript("CeaikaEmotes_SetParty", uids, file.lobbyFront)
     }
+}
+// hold the wheel key on the lobby screen, same as in a match
+void function CeaikaEmotes_LobbyKey()
+{
+    var lobby = GetMenu("LobbyMenu")
+    if(uiGlobal.activeMenu != lobby || !CeaikaEmotes_LobbyReady()) return
+    int key = CeaikaEmotes_KeyCode(GetConVarString("em_wheel_bind"))
+    if(key < 0 || !InputIsButtonDown(key)) return
+    // typing b in chat shouldnt pop the wheel
+    if(Hud_IsFocused(Hud_GetChild(Hud_GetChild(lobby, "ChatRoomPanel"), "ChatRoom"))) return
+    CeaikaEmotes_OpenWheel(key)
 }
 bool function CeaikaEmotes_LobbyReady()
 {
